@@ -5,8 +5,11 @@ import os from 'node:os';
 import opentype from 'opentype.js';
 
 const loadFont = (f) => { const b = fs.readFileSync(f); return opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
-const FONT_R = loadFont('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf');
-const FONT_B = loadFont('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf');
+// Шрифти лежать у репозиторії (dev/fonts), щоб вимірювання і рендер були однаковими на будь-якій машині
+export const FONT_DIR = path.join(path.dirname(new URL(import.meta.url).pathname), 'fonts');
+export const FONT_FILES = ['LiberationSans-Regular.ttf', 'LiberationSans-Bold.ttf'].map((f) => path.join(FONT_DIR, f));
+const FONT_R = loadFont(FONT_FILES[0]);
+const FONT_B = loadFont(FONT_FILES[1]);
 const SF_FACTOR = 1.06; // SF Pro трохи ширший за Arial/Liberation
 export function measure(text, size, bold) {
   const f = bold ? FONT_B : FONT_R;

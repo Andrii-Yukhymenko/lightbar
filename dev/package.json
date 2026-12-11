@@ -2,7 +2,8 @@
   "name": "lightbar-dev",
   "version": "1.0.0",
   "scripts": {
-    "test": "TZ=Europe/Kyiv node tests.mjs \"$PWD/../lightbar.js\" \"$PWD/out\" \"$PWD/fixtures\" && TZ=Europe/Kyiv node loader-tests.mjs"
+    "test": "TZ=Europe/Kyiv node tests.mjs \"$PWD/../lightbar.js\" \"$PWD/out\" \"$PWD/fixtures\" && TZ=Europe/Kyiv node loader-tests.mjs",
+    "test:offline": "LIGHTBAR_OFFLINE=1 npm test"
   },
   "type": "module",
   "dependencies": {

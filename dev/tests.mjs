@@ -1,4 +1,4 @@
-// Run: npm test -- ../lightbar.js out fixtures
+// Запуск: cd dev && npm test
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -44,7 +44,7 @@ function render(name, view, now) {
   const res = [];
   for (const dark of [false, true]) {
     const { svg, issues } = M.widgetToSVG(w, now, { dark });
-    const png = new Resvg(svg, { fitTo: { mode: 'zoom', value: 3 }, font: { loadSystemFonts: true, defaultFontFamily: 'Liberation Sans' } }).render().asPng();
+    const png = new Resvg(svg, { fitTo: { mode: 'zoom', value: 3 }, font: { fontFiles: M.FONT_FILES, loadSystemFonts: false, defaultFontFamily: 'Liberation Sans' } }).render().asPng();
     fs.writeFileSync(path.join(OUT, `${name}${dark ? '-dark' : ''}.png`), png);
     res.push(...issues);
   }
@@ -305,9 +305,13 @@ await test('Без параметра бере групу з Keychain', async ()
 });
 
 realConsole.log('\n▸ ЖИВІ запити до реальних API');
+// Без мережі (напр. у хмарній пісочниці): LIGHTBAR_OFFLINE=1 npm test
+const LIVE = !process.env.LIGHTBAR_OFFLINE;
+let skipped = 0;
+const liveTest = LIVE ? test : async (name) => { skipped++; realConsole.log(`  - ${name} (пропущено, LIGHTBAR_OFFLINE)`); };
 M.state.routes = null;
 M.state.keychain.clear();
-await test('Живий Yasno + ДТЕК для групи 20.1, рендер віджета', async () => {
+await liveTest('Живий Yasno + ДТЕК для групи 20.1, рендер віджета', async () => {
   globalThis.args.widgetParameter = '20.1';
   M.state.setWidget = null; M.state.requests.length = 0;
   const t0 = Date.now();
@@ -320,14 +324,14 @@ await test('Живий Yasno + ДТЕК для групи 20.1, рендер в�
   for (const dark of [false, true]) {
     const { svg, issues: is } = M.widgetToSVG(w, nowReal, { dark });
     issues.push(...is);
-    fs.writeFileSync(path.join(OUT, `live${dark ? '-dark' : ''}.png`), new Resvg(svg, { fitTo: { mode: 'zoom', value: 3 }, font: { loadSystemFonts: true, defaultFontFamily: 'Liberation Sans' } }).render().asPng());
+    fs.writeFileSync(path.join(OUT, `live${dark ? '-dark' : ''}.png`), new Resvg(svg, { fitTo: { mode: 'zoom', value: 3 }, font: { fontFiles: M.FONT_FILES, loadSystemFonts: false, defaultFontFamily: 'Liberation Sans' } }).render().asPng());
   }
   realConsole.log(`      ${M.state.requests.length} запит(и), ${ms} мс; issues: ${JSON.stringify(issues.concat(M.state.warnings))}`);
   assert.equal(M.state.requests.length, 1, 'only Yasno should be needed');
   assert.deepEqual(issues.filter((i) => !i.startsWith('SCALED')).concat(M.state.warnings), []);
   globalThis.args.widgetParameter = null;
 });
-await test('Живий ДТЕК-резерв окремо (Yasno «впав»)', async () => {
+await liveTest('Живий ДТЕК-резерв окремо (Yasno «впав»)', async () => {
   M.state.routes = async (url) => {
     if (url.includes('app.yasno.ua')) throw new Error('down');
     const r = await fetch(url); return { status: r.status, body: await r.text() };
@@ -336,7 +340,7 @@ await test('Живий ДТЕК-резерв окремо (Yasno «впав»)',
   assert.equal(r.model.source, 'ДТЕК'); assert.equal(r.offline, false);
   M.state.routes = null;
 });
-await test('Майстер: адреса → група (живий API), потім превʼю', async () => {
+await liveTest('Майстер: адреса → група (живий API), потім превʼю', async () => {
   globalThis.config.runsInWidget = false; globalThis.config.runsInApp = true;
   M.state.keychain.clear(); M.state.presented = null; M.state.alertLog.length = 0;
   const idx = (label) => (a) => { const i = a.actions.indexOf(label); if (i < 0) throw new Error(`no action "${label}" in ${JSON.stringify(a.actions)}`); return i; };
@@ -357,7 +361,7 @@ await test('Майстер: адреса → група (живий API), пот
   assert.match(g, /^\d+\.\d$/);
   assert.ok(M.state.presented, 'widget preview presented');
 });
-await test('Майстер: невірний ручний ввід не зберігається', async () => {
+await liveTest('Майстер: невірний ручний ввід не зберігається', async () => {
   M.state.keychain.clear();
   M.state.alerts.push(
     (a) => a.actions.indexOf('Ввести номер групи вручну'),
@@ -370,7 +374,7 @@ await test('Майстер: невірний ручний ввід не збер
   await S.main();
   assert.equal(M.state.keychain.get('lightbar_group'), '33.1');
 });
-await test('Майстер: неіснуюча вулиця → повідомлення і повтор', async () => {
+await liveTest('Майстер: неіснуюча вулиця → повідомлення і повтор', async () => {
   M.state.alerts.push(
     (a) => a.actions.indexOf('Знайти групу за адресою'),
     () => ({ index: 0, fields: ['zzzqqq'] }),
@@ -382,6 +386,6 @@ await test('Майстер: неіснуюча вулиця → повідомл
   assert.equal(M.state.alerts.length, 0);
 });
 
-realConsole.log(`\n${passed} passed, ${failed} failed`);
+realConsole.log(`\n${passed} passed, ${failed} failed${skipped ? `, ${skipped} skipped` : ''}`);
 if (M.state.logs.length) realConsole.log('script console:', M.state.logs.slice(-8));
 process.exit(failed ? 1 : 0);
