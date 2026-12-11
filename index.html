@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lightbar — графік світла на екрані iPhone</title>
+<meta name="description" content="Віджет для iPhone, який показує графік відключень світла в Києві: чи є світло зараз, до котрої і що далі.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Lightbar — графік світла на екрані iPhone">
+<meta property="og:description" content="Чи є світло зараз, до котрої і що далі — одним поглядом на головний екран.">
+<meta property="og:image" content="img/preview-on.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2 4 14h7l-1 8 9-12h-7l1-8z' fill='%2330D158'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #000000;
+    --card: #1C1C1E;
+    --card-2: #2C2C2E;
+    --line: #38383A;
+    --text: #FFFFFF;
+    --soft: #D1D1D6;
+    --muted: #8E8E93;
+    --green: #30D158;
+    --red: #FF453A;
+    --orange: #FF9F0A;
+    --blue: #0A84FF;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  main { max-width: 520px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px 36px; }
+  h1 { font-size: 26px; line-height: 1.1; margin: 0 0 4px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  h1 svg { width: 22px; height: 22px; flex: none; }
+  .lead { color: var(--muted); margin: 0 0 14px; font-size: 14px; }
+  h2 { font-size: 19px; margin: 26px 0 10px; letter-spacing: -0.01em; }
+  a { color: var(--blue); text-decoration: none; }
+  b.ui { color: var(--text); font-weight: 600; }
+
+  .preview { width: 100%; height: auto; display: block; border-radius: 14px; }
+
+  ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  ol.steps > li { counter-increment: s; background: var(--card); border-radius: 14px; padding: 12px 14px 12px 48px; position: relative; min-width: 0; }
+  ol.steps > li::before {
+    content: counter(s); position: absolute; left: 13px; top: 11px;
+    width: 24px; height: 24px; border-radius: 12px; background: var(--card-2);
+    font-weight: 700; font-size: 13px; display: grid; place-items: center;
+  }
+  .steps h3 { margin: 1px 0 4px; font-size: 16px; }
+  .steps p { margin: 4px 0 0; color: var(--soft); font-size: 14px; }
+  .steps ul { margin: 4px 0 0; padding-left: 16px; color: var(--soft); font-size: 14px; }
+  .steps ul li { margin: 3px 0; }
+  .steps .note { color: var(--muted); font-size: 13px; }
+
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; min-height: 44px; margin-top: 10px; padding: 10px 14px;
+    border: 0; border-radius: 11px; background: var(--blue); color: #fff;
+    font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: background .2s;
+  }
+  .btn.secondary { background: var(--card-2); }
+  .btn.done { background: var(--green); color: #000; }
+  .btn:active { opacity: .8; }
+  .btn[disabled] { opacity: .5; }
+
+  details.code { margin-top: 8px; min-width: 0; }
+  details.code summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+  details.code pre {
+    margin: 8px 0 0; max-height: 200px; overflow-y: auto; overflow-x: hidden;
+    background: #000; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+    font: 10.5px/1.45 ui-monospace, Menlo, monospace; color: var(--soft);
+    white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere;
+    -webkit-user-select: text; user-select: text;
+  }
+
+  .legend { background: var(--card); border-radius: 14px; padding: 4px 14px; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .legend div { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .legend div:last-child { border-bottom: 0; }
+  .sw { width: 30px; height: 10px; border-radius: 3px; flex: none; }
+  .sw.hatch { background: repeating-linear-gradient(135deg, #2C2C2E 0 4px, #48484A 4px 5.5px); }
+  .sw.past { background: linear-gradient(90deg, #1d3a24 0 50%, var(--green) 50%); position: relative; }
+  .sw.past::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2.5px; margin-left: -1.25px; background: #fff; border-radius: 2px; }
+
+  .faq { display: grid; gap: 6px; }
+  .faq details { background: var(--card); border-radius: 12px; padding: 11px 14px; }
+  .faq summary { font-weight: 600; font-size: 15px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 18px; line-height: 1; }
+  .faq details[open] summary::after { content: "–"; }
+  .faq p { margin: 8px 0 0; color: var(--soft); font-size: 14px; }
+
+  footer { margin-top: 26px; color: var(--muted); font-size: 12px; }
+  footer p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" fill="#30D158"/></svg>Lightbar</h1>
+  <p class="lead">Віджет для iPhone з графіком відключень світла в Києві: чи є світло зараз, до котрої і що далі. Графіки ті самі, що в «Київ Цифровому».</p>
+
+  <img class="preview" src="img/preview-on.png" width="329" height="155" alt="Віджет: світло є до 18:30, ще 2 години 20 хвилин, далі без світла з 18:30">
+
+
+  <h2>Як встановити</h2>
+  <ol class="steps">
+    <li>
+      <h3>Встановіть Scriptable</h3>
+      <p>Безкоштовний застосунок, у якому працює віджет.</p>
+      <a class="btn secondary" href="https://apps.apple.com/app/scriptable/id1405459188">Відкрити в App Store</a>
+    </li>
+    <li>
+      <h3>Скопіюйте код</h3>
+      <button class="btn" id="copy" type="button" disabled>Завантажую код…</button>
+      <details class="code">
+        <summary>Показати код</summary>
+        <pre id="code"></pre>
+      </details>
+    </li>
+    <li>
+      <h3>Вставте код у Scriptable</h3>
+      <ul>
+        <li>Відкрийте Scriptable, натисніть <b class="ui">+</b> вгорі праворуч.</li>
+        <li>Торкніться порожнього поля → <b class="ui">Вставити</b>.</li>
+        <li>Торкніться <b class="ui">Untitled Script</b> вгорі, назвіть <b class="ui">Lightbar</b>, потім <b class="ui">Done</b>.</li>
+      </ul>
+    </li>
+    <li>
+      <h3>Вкажіть адресу</h3>
+      <ul>
+        <li>Торкніться <b class="ui">Lightbar</b> у списку → <b class="ui">Знайти групу за адресою</b>.</li>
+        <li>Спочатку <b class="ui">вулиця</b>: введіть назву без «вул.» (можна частину, напр. «хрещ») → <b class="ui">OK</b> → оберіть свою вулицю зі списку.</li>
+        <li>Потім <b class="ui">будинок</b>: введіть номер (напр. 12) → <b class="ui">OK</b> → оберіть його зі списку.</li>
+        <li>Зʼявиться номер вашої групи → <b class="ui">OK</b>. Він збережеться.</li>
+      </ul>
+      <p class="note">Не знайшлась вулиця — спробуйте коротший запит. Номер групи можна ввести й вручну: «Ввести номер групи вручну».</p>
+    </li>
+    <li>
+      <h3>Додайте віджет на екран</h3>
+      <ul>
+        <li>Затисніть порожнє місце на головному екрані → <b class="ui">Редагувати</b> → <b class="ui">Додати віджет</b>.</li>
+        <li><b class="ui">Scriptable</b> → середній розмір (широкий) → <b class="ui">Додати віджет</b>.</li>
+        <li>Торкніться віджета → у полі <b class="ui">Script</b> оберіть <b class="ui">Lightbar</b>.</li>
+      </ul>
+      <p class="note">Віджет оновлюється сам кожні 15–30 хв (частоту визначає iOS), відлік «ще … хв» іде наживо.</p>
+    </li>
+  </ol>
+
+  <h2>Як читати віджет</h2>
+  <div class="legend">
+    <div><span class="sw" style="background: var(--green)"></span>Світло є</div>
+    <div><span class="sw" style="background: var(--red)"></span>Відключення за графіком</div>
+    <div><span class="sw" style="background: var(--orange)"></span>Можливе відключення</div>
+    <div><span class="sw hatch"></span>Графік ще не опублікували</div>
+    <div><span class="sw past"></span>Біла риска — зараз, ліворуч — минуле</div>
+  </div>
+
+  <h2>Питання</h2>
+  <div class="faq">
+    <details>
+      <summary>Чи треба оновлювати віджет вручну?</summary>
+      <p>Ні. Віджет сам перевіряє цей сайт приблизно раз на годину і підтягує нову версію. Якщо нова версія раптом не запрацює, він повернеться до попередньої.</p>
+    </details>
+    <details>
+      <summary>Звідки дані?</summary>
+      <p>З офіційного сервісу Yasno (ДТЕК), звідки бере графіки і «Київ Цифровий». Якщо Yasno не відповідає — з копії сайту ДТЕК. Без інтернету видно останній збережений графік з позначкою «офлайн».</p>
+    </details>
+    <details>
+      <summary>Як змінити адресу?</summary>
+      <p>Відкрийте Lightbar у Scriptable і знову оберіть «Знайти групу за адресою».</p>
+    </details>
+    <details>
+      <summary>Віджети для двох адрес</summary>
+      <p>Додайте ще один віджет Scriptable з Lightbar, а в полі <b class="ui">Parameter</b> впишіть номер групи, напр. 20.1.</p>
+    </details>
+    <details>
+      <summary>Що з моїми даними?</summary>
+      <p>Адреса потрібна один раз, щоб дізнатися групу. Зберігається лише номер групи і лише на вашому телефоні. Віджет нічого не надсилає, тільки завантажує графік.</p>
+    </details>
+    <details>
+      <summary>Що буде, якщо торкнутися віджета?</summary>
+      <p>Відкриється сторінка відключень на сайті ДТЕК Київські електромережі.</p>
+    </details>
+  </div>
+
+  <footer>
+    <p>Некомерційний проєкт, не повʼязаний з ДТЕК, Yasno чи «Київ Цифровим». Графік може змінитися будь-коли, перевіряйте офіційні джерела.</p>
+    <p><a href="https://github.com/Andrii-Yukhymenko/lightbar">Код на GitHub</a></p>
+  </footer>
+</main>
+<script>
+(async () => {
+  const btn = document.getElementById('copy');
+  const pre = document.getElementById('code');
+  const LABEL = 'Скопіювати код';
+  let code = '';
+  try {
+    const r = await fetch('loader.js', { cache: 'no-cache' });
+    if (!r.ok) throw new Error(r.status);
+    code = await r.text();
+    pre.textContent = code;
+    btn.disabled = false;
+    btn.textContent = LABEL;
+  } catch (e) {
+    btn.textContent = 'Не вдалося завантажити, оновіть сторінку';
+    return;
+  }
+  const fallbackCopy = () => {
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, code.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+  };
+  let resetTimer = null;
+  btn.addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { ok = fallbackCopy(); }
+    btn.textContent = ok ? 'Скопійовано ✓' : 'Не вийшло. Скопіюйте з «Показати код»';
+    btn.classList.toggle('done', ok);
+    clearTimeout(resetTimer);
+    // Через пару секунд кнопка знову готова — можна копіювати скільки завгодно разів
+    resetTimer = setTimeout(() => {
+      btn.textContent = LABEL;
+      btn.classList.remove('done');
+    }, 2500);
+  });
+})();
+</script>
+</body>
+</html>

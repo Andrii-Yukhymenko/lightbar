@@ -1,0 +1,13 @@
+{
+  "name": "lightbar-dev",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "TZ=Europe/Kyiv node tests.mjs \"$PWD/../lightbar.js\" \"$PWD/out\" \"$PWD/fixtures\" && TZ=Europe/Kyiv node loader-tests.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "opentype.js": "^2.0.1"
+  },
+  "private": true
+}
